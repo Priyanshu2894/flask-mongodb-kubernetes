@@ -39,7 +39,16 @@ flowchart LR
 
 ## Prerequisites
 
-Run commands from the repository root in a POSIX-compatible shell. Use Docker Desktop with Linux containers, Minikube, kubectl, Python 3 and curl. Local Python development also needs Python 3.10 with pip and venv. The verified environment used Apple Silicon, Minikube 1.39.0, Kubernetes 1.37.0 and kubectl 1.38.0. Allow room for the node, system Pods and image downloads.
+Install [Git](https://git-scm.com/install/), [Docker Desktop](https://docs.docker.com/desktop/) with Linux containers, [Minikube](https://minikube.sigs.k8s.io/docs/start/), [kubectl](https://kubernetes.io/docs/tasks/tools/), [Python 3](https://www.python.org/downloads/) and [curl](https://curl.se/download.html). Local Python development also needs Python 3.10 with [pip and venv](https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/).
+
+Clone the repository in a POSIX-compatible shell and run the remaining commands from its root.
+
+```sh
+git clone https://github.com/Priyanshu2894/flask-mongodb-kubernetes.git
+cd flask-mongodb-kubernetes
+```
+
+The verified environment used Apple Silicon, Minikube 1.39.0, Kubernetes 1.37.0 and kubectl 1.38.0. Allow room for the node, system Pods and image downloads.
 
 ## Build the Flask image
 
@@ -275,7 +284,7 @@ See [timestamped measurements and recovery evidence](docs/testing.md). The times
 | Controlled HTTP load | Up to five workers targeting `GET /`, **37,890 HTTP 200 responses, zero failures**. No workload restarts or OOM events during the run. |
 | Automatic scaling | **2 → 3 → 2** at a peak observed HPA CPU utilization of **78%**. Three ready after 199 seconds of traffic. Two confirmed 360 seconds after traffic stopped. |
 
-The [load test](scripts/load-test.sh) can be run with `./scripts/load-test.sh` on the tested setup after checking idle capacity. It stops at the first observed scale-out. The 400 GET/s setting was a ceiling. Metrics lagged changes, and the five-replica ceiling and maximum throughput remain untested.
+After checking idle capacity, run `./scripts/load-test.sh`. The [load test](scripts/load-test.sh) requires Docker to enforce exactly **3 CPUs and 2816 MiB** on the Minikube node container and intentionally refuses other configurations. It stops at the first observed scale-out. The 400 GET/s setting was a ceiling. Metrics lagged changes, and the five-replica ceiling and maximum throughput remain untested.
 
 Kubernetes reported 8 CPUs and about 3.83 GiB allocatable while Docker enforced **3 CPUs and 2,816 MiB**. Use the lower budget and allow for system Pods. Simultaneous workload memory limits exceed it. The single node and single MongoDB replica provide no failover. Flask uses its development server, has no API authentication and returns all documents without pagination. Use only in a trusted development environment.
 
