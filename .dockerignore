@@ -1,0 +1,56 @@
+# Git metadata
+.git/
+.gitignore
+
+# Python environments and caches
+.venv/
+.venv-*/
+venv/
+venv-*/
+env/
+ENV/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+
+# Local environment files and templates
+**/.env
+**/.env.*
+**/*.env
+**/*.env.*
+
+# Private assignment materials
+assignment.txt
+Priyanshu Assignment.pdf
+
+# macOS metadata
+**/.DS_Store
+**/._*
+.Spotlight-V100/
+.Trashes/
+
+# Project guidance, documentation and tests
+AGENTS.md
+README.md
+docs/
+scripts/
+tests/
+
+# Kubernetes manifests, private configuration and credentials
+k8s/
+kubernetes/
+**/.kube/
+**/kubeconfig
+**/kubeconfig.*
+**/*.kubeconfig
+**/secrets/
+**/*secret*.yaml
+**/*secret*.yml
+**/*secret*.json
+**/*credentials*.yaml
+**/*credentials*.yml
+**/*credentials*.json
+**/*.key
+**/*.pem

@@ -1,0 +1,70 @@
+# Local project guidance
+/AGENTS.md
+
+# Private assignment references
+assignment.txt
+Priyanshu Assignment.pdf
+
+# Python environments, caches and build products
+.venv/
+.venv-*/
+venv/
+venv-*/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local environment and credentials
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+!*.env.example
+.kube/
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+*.pem
+*.key
+k8s/private/
+**/secrets/**
+*secret*.yaml
+*secret*.yml
+*secret*.json
+*credentials*.yaml
+*credentials*.yml
+*credentials*.json
+!example.yaml
+!example.yml
+!example.json
+!*.example.yaml
+!*.example.yml
+!*.example.json
+!*.yaml.example
+!*.yml.example
+!*.json.example
+!*.template.yaml
+!*.template.yml
+!*.template.json
+
+# macOS and local tooling
+.DS_Store
+._*
+.Spotlight-V100/
+.Trashes/
+.idea/
+.vscode/
+*.swp
+*.log
+*~
