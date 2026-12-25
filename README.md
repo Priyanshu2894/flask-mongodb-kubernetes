@@ -273,7 +273,7 @@ Use `http://127.0.0.1:5001` for the API examples. The CLI port avoids macOS conf
 
 Requests guide scheduling. CPU limits can throttle work and exceeding memory limits can trigger an OOM kill. Memory uses decimal megabytes. Metrics Server supplies CPU samples. The HPA targets 70% of the 200m CPU request, or **140m per Flask Pod** on average. At 78% with two replicas, the nominal calculation is `ceil(2 × 78 / 70) = 3`. Bounds are 2–5. Sampling, tolerance and stabilization affect timing.
 
-## Verified results and limits
+## Recovery tests
 
 See [timestamped measurements and recovery evidence](docs/testing.md). The times measure readiness after a deletion request. They do not establish continuous availability.
 
@@ -281,10 +281,60 @@ See [timestamped measurements and recovery evidence](docs/testing.md). The times
 | --- | --- |
 | Flask self-healing | Two ready endpoints restored in **7.13 seconds**. The terminating endpoint disappeared by 30.96 seconds. |
 | MongoDB replacement | Ready in **approximately 13 seconds**. The original document, ObjectId, PV and PVC identities were retained. |
-| Controlled HTTP load | Up to five workers targeting `GET /`, **37,890 HTTP 200 responses, zero failures**. No workload restarts or OOM events during the run. |
-| Automatic scaling | **2 → 3 → 2** at a peak observed HPA CPU utilization of **78%**. Three ready after 199 seconds of traffic. Two confirmed 360 seconds after traffic stopped. |
 
-After checking idle capacity, run `./scripts/load-test.sh`. The [load test](scripts/load-test.sh) requires Docker to enforce exactly **3 CPUs and 2816 MiB** on the Minikube node container and intentionally refuses other configurations. It stops at the first observed scale-out. The 400 GET/s setting was a ceiling. Metrics lagged changes, and the five-replica ceiling and maximum throughput remain untested.
+## Autoscaling Results
+
+### Original test · 24 December 2026 (UTC)
+
+During the [controlled Minikube test](docs/testing.md#observed-ramp) on 24 December 2026, the Horizontal Pod Autoscaler (HPA) scaled Flask **2 → 3 → 2** without manual replica changes. The [HPA configuration](k8s/flask-hpa.yaml) set a **70% average CPU utilization target**, a minimum of **2 replicas** and a maximum of **5**.
+
+| Phase | Time (UTC) | HPA CPU utilization | Ready replicas |
+| --- | --- | ---: | ---: |
+| Baseline | 17:57:54 | 7% | 2 |
+| Peak, third replica ready | 18:01:15 | 78% | 3 |
+| Recovery after cooldown | 18:07:15 | 4% | 2 |
+
+Up to five workers sent `GET /` requests for 199 seconds. The client recorded **37,890 successful HTTP requests** (HTTP 200), **0 failed requests** and an average of **approximately 190 requests/second**. No workload restarts or OOM events occurred during the run.
+
+The HPA requested a third replica after 190 seconds. Traffic stopped when it became ready at 199 seconds. The HPA [scaled back down](docs/testing.md#cooldown-and-final-checks) 338 seconds after traffic stopped. Two replicas were confirmed at 360 seconds.
+
+### Screenshot evidence · 25 December 2026 (UTC)
+
+In a separate run of the same script, the HPA scaled Flask **2 → 3 → 2** automatically. CPU utilization rose from **4%** to **88%** against the 70% target and returned to **3%**. The HPA requested three replicas at **01:58:26** and two at **02:04:12**.
+
+The test ramped up to five workers and recorded **44,805 HTTP 200 responses and 0 failures**. The average was **approximately 201.8 requests/s** over the 222 seconds from the script's traffic start to the client's final report.
+
+The client finished as the script tried to send its stop signal via `kubectl exec`. That command failed and the script exited after deleting the generator Pod. Independent Kubernetes checks confirmed cleanup and automatic scale-in. The live xterm.js terminal screenshots below show this run only.
+
+**Baseline.** Flask had two ready replicas, MongoDB had one and the HPA reported 4% CPU.
+
+![Minikube workloads and Flask HPA before traffic](docs/screenshots/01-baseline.png)
+
+**Under load.** With five workers active, the two Flask Pods used 136m and 137m CPU. The HPA reported 68% at this sample.
+
+![Flask CPU readings and successful request counts during the ramp](docs/screenshots/02-cpu-load.png)
+
+**Scale-out.** At 88% CPU, the Deployment and HPA both showed three replicas. All three Pods were ready.
+
+![Flask HPA and three ready Pods after automatic scale-out](docs/screenshots/03-scale-out.png)
+
+**HTTP results.** The final client report and the throughput calculation use this run’s timestamps and counters.
+
+![Final success and failure counts, generator deletion and average request rate](docs/screenshots/04-http-results.png)
+
+**Scale-in.** After cooldown, Flask returned to two ready replicas.
+
+![Flask HPA and Deployment back at two replicas](docs/screenshots/05-scale-in.png)
+
+**Controller events.** The two `SuccessfulRescale` events record when and why the HPA changed the replica count.
+
+![Flask HPA events requesting three replicas and then two](docs/screenshots/06-hpa-events.png)
+
+### Running the test
+
+After checking idle capacity, run `./scripts/load-test.sh`. The [load test](scripts/load-test.sh) requires Docker to enforce exactly **3 CPUs and 2816 MiB** on the Minikube node container and intentionally refuses other configurations. The script normally stops traffic when it observes a third ready replica or the bounded ramp ends. The 400 GET/s setting was a ceiling. Metrics lagged changes, and the five-replica ceiling and maximum throughput remain untested.
+
+## Deployment limits
 
 Kubernetes reported 8 CPUs and about 3.83 GiB allocatable while Docker enforced **3 CPUs and 2,816 MiB**. Use the lower budget and allow for system Pods. Simultaneous workload memory limits exceed it. The single node and single MongoDB replica provide no failover. Flask uses its development server, has no API authentication and returns all documents without pagination. Use only in a trusted development environment.
 
@@ -310,4 +360,5 @@ k8s/mongodb-*.yaml                       Storage, Secret template, initializatio
 scripts/load-test.sh                     Bounded HTTP test and HPA observation
 docs/image-distribution.md               Image identity and optional distribution
 docs/testing.md                          Recovery, persistence and load measurements
+docs/screenshots/                        Autoscaling evidence from the second run
 ```
